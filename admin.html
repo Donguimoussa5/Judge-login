@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Judging System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            padding: 20px;
+        }
+        .box {
+            width: 65%;
+            background: white;
+            padding: 20px;
+            margin: auto;
+            border-radius: 8px;
+        }
+        input, select, textarea, button {
+            width: 100%;
+            padding: 8px;
+            margin-top: 6px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            border: 1px solid #888;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background: #ddd;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div class="box" id="loginPage">
+    <h2>Judge Login</h2>
+
+    <label>Select Judge:</label>
+    <select id="judgeSelect">
+        <option value="">-- Select Judge --</option>
+        <option>Judge A</option>
+        <option>Judge B</option>
+        <option>Judge C</option>
+        <option>Judge D</option>
+    </select>
+
+    <button onclick="loginJudge()">Login</button>
+</div>
+
+
+<!-- GRADING PAGE -->
+<div class="box hidden" id="gradingPage">
+
+    <h2>Computer Science Project</h2>
+
+    <label>Group Members:</label>
+    <input type="text" id="groupMembers">
+
+    <label>Group Number:</label>
+    <input type="text" id="groupNumber">
+
+    <label>Project Title:</label>
+    <input type="text" id="projectTitle">
+
+    <table>
+        <tr>
+            <th>Criteria</th>
+            <th>Developing (0–10)</th>
+            <th>Accomplished (11–15)</th>
+        </tr>
+
+        <tr>
+            <td>Articulate requirements</td>
+            <td><input type="number" id="d1" min="0" max="10"></td>
+            <td><input type="number" id="a1" min="11" max="15"></td>
+        </tr>
+
+        <tr>
+            <td>Choose appropriate tools/methods</td>
+            <td><input type="number" id="d2" min="0" max="10"></td>
+            <td><input type="number" id="a2" min="11" max="15"></td>
+        </tr>
+
+        <tr>
+            <td>Clear and coherent presentation</td>
+            <td><input type="number" id="d3" min="0" max="10"></td>
+            <td><input type="number" id="a3" min="11" max="15"></td>
+        </tr>
+
+        <tr>
+            <td>Functioned well as a team</td>
+            <td><input type="number" id="d4" min="0" max="10"></td>
+            <td><input type="number" id="a4" min="11" max="15"></td>
+        </tr>
+    </table>
+
+    <label>Judge’s Name:</label>
+    <input type="text" id="judgeName" readonly>
+
+    <label>Comments:</label>
+    <textarea id="comments" rows="4"></textarea>
+
+    <button onclick="submitGrades()">Submit Grades</button>
+
+    <p id="resultMsg" style="font-weight:bold;"></p>
+</div>
+
+
+<!-- ADMIN PAGE -->
+<div class="box hidden" id="adminPage">
+    <h2>Admin Panel</h2>
+    <p><strong>Stored Results:</strong></p>
+    <pre id="adminResults"></pre>
+</div>
+
+
+<!-- JAVASCRIPT -->
+<script>
+    let currentJudge = "";
+
+    function loginJudge() {
+        const judge = document.getElementById("judgeSelect").value;
+        if (judge === "") {
+            alert("Please select a judge.");
+            return;
+        }
+
+        currentJudge = judge;
+        document.getElementById("judgeName").value = judge;
+
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("gradingPage").classList.remove("hidden");
+    }
+
+    function validateRow(dev, acc) {
+        if (dev !== "" && acc !== "") return false;
+        if (dev === "" && acc === "") return false;
+        return true;
+    }
+
+    function submitGrades() {
+        let d1 = document.getElementById("d1").value;
+        let a1 = document.getElementById("a1").value;
+        let d2 = document.getElementById("d2").value;
+        let a2 = document.getElementById("a2").value;
+        let d3 = document.getElementById("d3").value;
+        let a3 = document.getElementById("a3").value;
+        let d4 = document.getElementById("d4").value;
+        let a4 = document.getElementById("a4").value;
+
+        if (!validateRow(d1, a1) ||
+            !validateRow(d2, a2) ||
+            !validateRow(d3, a3) ||
+            !validateRow(d4, a4)) {
+
+            alert("Each row must have ONLY ONE score: Developing OR Accomplished.");
+            return;
+        }
+
+        let total =
+            Number(d1 || a1) +
+            Number(d2 || a2) +
+            Number(d3 || a3) +
+            Number(d4 || a4);
+
+        let record = {
+            judge: currentJudge,
+            group: document.getElementById("groupNumber").value,
+            total: total
+        };
+
+        let database = JSON.parse(localStorage.getItem("gradesDB") || "[]");
+        database.push(record);
+        localStorage.setItem("gradesDB", JSON.stringify(database));
+
+        document.getElementById("resultMsg").innerHTML =
+            "Grades submitted successfully! Total Score: " + total;
+    }
+
+    function showAdminPanel() {
+        let pwd = prompt("Enter admin password:");
+        if (pwd !== "admin123") return;
+
+        document.getElementById("adminPage").classList.remove("hidden");
+
+        let database = JSON.parse(localStorage.getItem("gradesDB") || "[]");
+        let output = "";
+
+        database.forEach(entry => {
+            output += `Judge: ${entry.judge} | Group: ${entry.group} | Total: ${entry.total}\n`;
+        });
+
+        document.getElementById("adminResults").textContent = output;
+    }
+
+    // Press "A" to open admin panel
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "A") {
+            showAdminPanel();
+        }
+    });
+</script>
+
+</body>
+</html>
